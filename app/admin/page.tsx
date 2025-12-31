@@ -5,17 +5,57 @@ import { Building2, Plus, BarChart3, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useState } from 'react';
 
+interface PropertyStats {
+  total: number;
+  available: number;
+  pending: number;
+  sold: number;
+}
+
 export default function AdminDashboard() {
   const { userProfile, user } = useAuth();
   const [mounted, setMounted] = useState(false);
+  const [propertyStats, setPropertyStats] = useState<PropertyStats>({
+    total: 0,
+    available: 0,
+    pending: 0,
+    sold: 0
+  });
+  const [loading, setLoading] = useState(true);
   
   useEffect(() => {
     setMounted(true);
+    fetchPropertyStats();
   }, []);
+
+  const fetchPropertyStats = async () => {
+    try {
+      console.log('📊 Fetching property stats...');
+      const response = await fetch('/api/properties?limit=1000'); // Get all properties to count
+      const data = await response.json();
+      
+      if (data.success && data.data.properties) {
+        const properties = data.data.properties;
+        const stats = {
+          total: properties.length,
+          available: properties.filter((p: any) => p.status === 'available').length,
+          pending: properties.filter((p: any) => p.status === 'pending').length,
+          sold: properties.filter((p: any) => p.status === 'sold').length,
+        };
+        
+        console.log('✅ Property stats loaded:', stats);
+        setPropertyStats(stats);
+      }
+    } catch (error) {
+      console.error('❌ Error fetching property stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
   
   const stats = [
-    { name: 'Total Properties', value: '0', icon: Building2, color: 'bg-blue-500' },
-    { name: 'Available', value: '0', icon: Building2, color: 'bg-green-500' },
+    { name: 'Total Properties', value: loading ? '...' : propertyStats.total.toString(), icon: Building2, color: 'bg-blue-500' },
+    { name: 'Available', value: loading ? '...' : propertyStats.available.toString(), icon: Building2, color: 'bg-green-500' },
     { name: 'Total Users', value: '1', icon: Users, color: 'bg-purple-500' },
     { name: 'Active Sessions', value: '1', icon: BarChart3, color: 'bg-yellow-500' },
   ];

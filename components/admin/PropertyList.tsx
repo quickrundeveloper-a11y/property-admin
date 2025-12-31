@@ -81,18 +81,28 @@ export default function PropertyList({ initialProperties = [] }: PropertyListPro
 
   const handleDelete = async (id: string) => {
     try {
+      console.log('🗑️ Deleting property:', id);
+      
       const response = await fetch(`/api/properties/${id}`, {
         method: 'DELETE',
       });
 
-      if (response.ok) {
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        console.log('✅ Property deleted successfully');
         // Refresh the property list
         fetchProperties(currentPage, searchTerm, filters);
+        
+        // Show success message (optional)
+        alert('Property deleted successfully!');
       } else {
-        console.error('Failed to delete property');
+        console.error('❌ Failed to delete property:', data.error);
+        alert(`Failed to delete property: ${data.error || 'Unknown error'}`);
       }
     } catch (error) {
-      console.error('Error deleting property:', error);
+      console.error('❌ Error deleting property:', error);
+      alert('Failed to delete property. Please try again.');
     }
   };
 

@@ -7,21 +7,25 @@ import { ArrowLeft, Edit, Trash2, MapPin, Bed, Bath, Square, Calendar, User, Pho
 import Link from 'next/link';
 
 interface PropertyDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default function PropertyDetailPage({ params }: PropertyDetailPageProps) {
   const [property, setProperty] = useState<Property | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [propertyId, setPropertyId] = useState<string>('');
   const router = useRouter();
 
   useEffect(() => {
-    const fetchProperty = async () => {
+    const initializeComponent = async () => {
       try {
-        const response = await fetch(`/api/properties/${params.id}`);
+        const resolvedParams = await params;
+        setPropertyId(resolvedParams.id);
+        
+        const response = await fetch(`/api/properties/${resolvedParams.id}`);
         const result = await response.json();
 
         if (result.success) {
@@ -39,12 +43,12 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
       }
     };
 
-    fetchProperty();
-  }, [params.id, router]);
+    initializeComponent();
+  }, [params, router]);
 
   const handleDelete = async () => {
     try {
-      const response = await fetch(`/api/properties/${params.id}`, {
+      const response = await fetch(`/api/properties/${propertyId}`, {
         method: 'DELETE',
       });
 
@@ -129,7 +133,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
           </div>
           <div className="flex space-x-3">
             <Link
-              href={`/admin/properties/${property.id}/edit`}
+              href={`/admin/properties/${propertyId}/edit`}
               className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center"
             >
               <Edit className="h-4 w-4 mr-2" />

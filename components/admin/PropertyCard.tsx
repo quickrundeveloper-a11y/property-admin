@@ -1,7 +1,7 @@
 'use client';
 
 import { Property } from '@/types/property';
-import { Edit, Trash2, Eye, MapPin, Bed, Bath, Square } from 'lucide-react';
+import { Edit, Trash2, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -18,112 +18,42 @@ export default function PropertyCard({ property, onDelete }: PropertyCardProps) 
     setShowDeleteModal(false);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'available':
-        return 'bg-green-100 text-green-800';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'sold':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
   return (
     <>
-      <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-200">
-        {/* Property Image */}
-        <div className="relative h-48 bg-gray-200">
-          {property.images && property.images.length > 0 ? (
-            <img
-              src={property.images[0]}
-              alt={property.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Square className="h-12 w-12 text-gray-400" />
-            </div>
-          )}
-          <div className="absolute top-2 right-2">
-            <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(property.status)}`}>
-              {property.status.charAt(0).toUpperCase() + property.status.slice(1)}
+      <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+        {/* Property Name and ID */}
+        <div className="p-6 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
+          <h3 className="text-xl font-bold text-gray-800 mb-2 truncate">
+            {property.title}
+          </h3>
+          <div className="flex items-center">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">ID:</span>
+            <span className="ml-2 text-sm font-mono text-gray-700 bg-white px-2 py-1 rounded-md border">
+              {property.id}
             </span>
           </div>
         </div>
 
-        {/* Property Details */}
-        <div className="p-4">
-          <div className="flex justify-between items-start mb-2">
-            <h3 className="text-lg font-semibold text-gray-900 truncate">
-              {property.title}
-            </h3>
-            <span className="text-lg font-bold text-blue-600 ml-2">
-              {formatPrice(property.price)}
-            </span>
-          </div>
-
-          <div className="flex items-center text-gray-600 mb-2">
-            <MapPin className="h-4 w-4 mr-1" />
-            <span className="text-sm truncate">{property.location}</span>
-          </div>
-
-          <p className="text-gray-600 text-sm mb-3 line-clamp-2">
-            {property.description}
-          </p>
-
-          {/* Property Stats */}
-          <div className="flex items-center space-x-4 mb-4 text-sm text-gray-600">
-            <div className="flex items-center">
-              <Bed className="h-4 w-4 mr-1" />
-              <span>{property.bedrooms} bed{property.bedrooms !== 1 ? 's' : ''}</span>
-            </div>
-            <div className="flex items-center">
-              <Bath className="h-4 w-4 mr-1" />
-              <span>{property.bathrooms} bath{property.bathrooms !== 1 ? 's' : ''}</span>
-            </div>
-            <div className="flex items-center">
-              <Square className="h-4 w-4 mr-1" />
-              <span>{property.area.toLocaleString()} sq ft</span>
-            </div>
-          </div>
-
-          {/* Property Type */}
-          <div className="mb-4">
-            <span className="inline-block bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full">
-              {property.propertyType.charAt(0).toUpperCase() + property.propertyType.slice(1)}
-            </span>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex space-x-2">
+        {/* Action Buttons */}
+        <div className="p-4 bg-gray-50">
+          <div className="grid grid-cols-3 gap-2">
             <Link
               href={`/admin/properties/${property.id}`}
-              className="flex-1 bg-blue-600 text-white text-center py-2 px-3 rounded-md hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center"
+              className="bg-blue-600 text-white text-center py-3 px-3 rounded-lg hover:bg-blue-700 transition-all duration-200 flex items-center justify-center font-medium shadow-md hover:shadow-lg"
             >
               <Eye className="h-4 w-4 mr-1" />
               View
             </Link>
             <Link
               href={`/admin/properties/${property.id}/edit`}
-              className="flex-1 bg-green-600 text-white text-center py-2 px-3 rounded-md hover:bg-green-700 transition-colors duration-200 flex items-center justify-center"
+              className="bg-green-600 text-white text-center py-3 px-3 rounded-lg hover:bg-green-700 transition-all duration-200 flex items-center justify-center font-medium shadow-md hover:shadow-lg"
             >
               <Edit className="h-4 w-4 mr-1" />
               Edit
             </Link>
             <button
               onClick={() => setShowDeleteModal(true)}
-              className="flex-1 bg-red-600 text-white py-2 px-3 rounded-md hover:bg-red-700 transition-colors duration-200 flex items-center justify-center"
+              className="bg-red-600 text-white py-3 px-3 rounded-lg hover:bg-red-700 transition-all duration-200 flex items-center justify-center font-medium shadow-md hover:shadow-lg"
             >
               <Trash2 className="h-4 w-4 mr-1" />
               Delete

@@ -71,6 +71,42 @@ export default function PropertyForm({ initialData, onSubmit, isLoading = false 
   const { fields: amenityFields, append: appendAmenity, remove: removeAmenity } = amenityFieldArray;
   const { fields: featureFields, append: appendFeature, remove: removeFeature } = featureFieldArray;
 
+  // Function to compress image
+  const compressImage = (file: File, maxWidth: number = 800, quality: number = 0.7): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      
+      img.onload = () => {
+        // Calculate new dimensions
+        let { width, height } = img;
+        
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+        
+        // Set canvas dimensions
+        canvas.width = width;
+        canvas.height = height;
+        
+        // Draw and compress
+        ctx?.drawImage(img, 0, 0, width, height);
+        
+        // Convert to base64 with compression
+        const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        
+        console.log(`📏 Compressed ${file.name}: ${Math.round(file.size/1024)}KB → ${Math.round(compressedBase64.length*0.75/1024)}KB`);
+        
+        resolve(compressedBase64);
+      };
+      
+      img.onerror = () => reject(new Error(`Failed to load image: ${file.name}`));
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -81,40 +117,47 @@ export default function PropertyForm({ initialData, onSubmit, isLoading = false 
     setUploadingImages(true);
     
     try {
-      // Convert all files to base64 immediately
-      const base64Promises = files.map(file => {
-        return new Promise<string>((resolve, reject) => {
-          // Validate file
-          if (!file.type.startsWith('image/')) {
-            reject(new Error(`Invalid file type: ${file.type}`));
-            return;
-          }
-          
-          // Validate file size (5MB limit for base64)
-          if (file.size > 5 * 1024 * 1024) {
-            reject(new Error(`File too large: ${file.name}`));
-            return;
-          }
+      // Compress all files
+      const compressedPromises = files.map(file => {
+        // Validate file
+        if (!file.type.startsWith('image/')) {
+          throw new Error(`Invalid file type: ${file.type}`);
+        }
+        
+        // Validate file size (10MB limit before compression)
+        if (file.size > 10 * 1024 * 1024) {
+          throw new Error(`File too large: ${file.name}`);
+        }
 
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = () => reject(new Error(`Failed to read file: ${file.name}`));
-          reader.readAsDataURL(file);
-        });
+        return compressImage(file, 800, 0.7); // Compress to max 800px width, 70% quality
       });
 
-      console.log('🔄 Converting images to base64...');
-      const base64Images = await Promise.all(base64Promises);
-      console.log('✅ All images converted to base64 successfully');
+      console.log('🔄 Compressing images...');
+      const compressedImages = await Promise.all(compressedPromises);
+      console.log('✅ All images compressed successfully');
+      
+      // Validate compressed size (each image should be under 200KB as base64)
+      const validImages = compressedImages.filter(img => {
+        const sizeKB = Math.round(img.length * 0.75 / 1024);
+        if (sizeKB > 200) {
+          console.warn(`⚠️ Image still too large after compression: ${sizeKB}KB`);
+          return false;
+        }
+        return true;
+      });
+      
+      if (validImages.length !== compressedImages.length) {
+        alert(`${compressedImages.length - validImages.length} images were too large and skipped`);
+      }
       
       // Add to previews and update form data
-      setImagePreviews(prev => [...prev, ...base64Images]);
+      setImagePreviews(prev => [...prev, ...validImages]);
       
       // Update the form's images field directly
       const currentImages = form.getValues('images') || [];
-      form.setValue('images', [...currentImages, ...base64Images]);
+      form.setValue('images', [...currentImages, ...validImages]);
       
-      console.log(`📊 Total images now: ${currentImages.length + base64Images.length}`);
+      console.log(`📊 Total images now: ${currentImages.length + validImages.length}`);
       
     } catch (error) {
       console.error('❌ Error processing images:', error);
@@ -353,7 +396,7 @@ export default function PropertyForm({ initialData, onSubmit, isLoading = false 
                     <p className="mb-2 text-sm text-gray-500">
                       <span className="font-semibold">Click to upload</span> or drag and drop
                     </p>
-                    <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                    <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB (auto-compressed)</p>
                   </>
                 )}
               </div>
